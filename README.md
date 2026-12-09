@@ -7,7 +7,7 @@ screens while Music Disc Maker keeps ownership of the audio.
 
 Third-party jars are not redistributed here. Put these in `libs/` before building:
 
-- Music Disc Maker 3.1.2 (NeoForge 1.21.1) - CurseForge / Modrinth
+- Music Disc Maker 3.1.2 (NeoForge 1.21.1) - CurseForge
 - Vista 6.0.3 (NeoForge 1.21.1) - https://www.curseforge.com/minecraft/mc-mods/cameramod
 - Moonlight Lib 3.7.2 (NeoForge 1.21.1) - https://www.curseforge.com/minecraft/mc-mods/selene
 

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.kuronami.mdmvista'
-version = '0.1.0+1.21.1'
+version = '0.1.1+1.21.1'
 
 base {
     archivesName = 'mdm-vista-neoforge-1.21.1'

@@ -4,7 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "mdm_vista"
-version = "0.1.0"
+version = "0.1.1"
 displayName = "Vista & Music Disc Maker"
 authors = "KURONAMI333"
 logoFile = "logo.png"
