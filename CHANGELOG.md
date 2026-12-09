@@ -2,8 +2,8 @@
 
 ## 0.1.1
 
-Video playback now works on Linux (x86_64, ARM64) and Intel Macs.
-Updated for Vista 6.x; also compatible with Vista 5.5.7-5.6.x.
+Added video playback support for Linux (x86_64, ARM64) and Intel Macs.
+Supports Vista 6.x as well as 5.5.7-5.6.x.
 
 ## 0.1.0
 
