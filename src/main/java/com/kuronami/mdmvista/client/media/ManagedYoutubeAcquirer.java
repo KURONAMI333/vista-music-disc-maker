@@ -241,25 +241,53 @@ public final class ManagedYoutubeAcquirer {
         String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
         final Asset downloader;
         final Asset js;
+        final String platform;
         if (os.startsWith("windows") && (arch.equals("amd64") || arch.equals("x86_64"))) {
+            platform = "windows-x86_64";
             downloader = new Asset("https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp_win.zip",
                     "30b4c14aafab6082becff7881e41b76df46dc43ea7633479410a91e29da492bf",
                     "yt-dlp-2026.08.19-win.zip", "yt-dlp.exe", "yt-dlp.exe", true);
             js = new Asset("https://github.com/denoland/deno/releases/download/v2.9.6/deno-x86_64-pc-windows-msvc.zip",
                     "15e5300b0ba3c3695a7621d90160a746ec9e710228cee639afa9d580f6e3cd11",
                     "deno-2.9.6-win-x64.zip", "deno.exe", "deno.exe", false);
+        } else if (os.startsWith("linux") && (arch.equals("amd64") || arch.equals("x86_64"))) {
+            platform = "linux-x86_64";
+            downloader = new Asset("https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp_linux.zip",
+                    "32e72032766bef9199d99d15beb69fd52e46df8f8b06f0d8745db59e04d339e9",
+                    "yt-dlp-2026.08.19-linux-x86_64.zip", "yt-dlp_linux", "yt-dlp_linux", true);
+            js = new Asset("https://github.com/denoland/deno/releases/download/v2.9.6/deno-x86_64-unknown-linux-gnu.zip",
+                    "394f07f4da2bebe6ce6f1e7ce0fa16429b29b08c35e3fac3fe25972676dff4b2",
+                    "deno-2.9.6-linux-x86_64.zip", "deno", "deno", false);
+        } else if (os.startsWith("linux") && (arch.equals("aarch64") || arch.equals("arm64"))) {
+            platform = "linux-aarch64";
+            downloader = new Asset("https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp_linux_aarch64.zip",
+                    "4e27ad43f3a34bacffd078694eb3edbb4e3b378e7da44edab2be02e98555516e",
+                    "yt-dlp-2026.08.19-linux-aarch64.zip", "yt-dlp_linux_aarch64", "yt-dlp_linux_aarch64", true);
+            js = new Asset("https://github.com/denoland/deno/releases/download/v2.9.6/deno-aarch64-unknown-linux-gnu.zip",
+                    "9a46afc6c392c7cd2ff71a31558935545b46408d0e87f7a86908c712721c046e",
+                    "deno-2.9.6-linux-aarch64.zip", "deno", "deno", false);
         } else if ((os.startsWith("mac") || os.startsWith("darwin"))
                 && (arch.equals("aarch64") || arch.equals("arm64"))) {
+            platform = "macos-aarch64";
             downloader = new Asset("https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp_macos.zip",
                     "07e54b0865303c864006925913bce2604f8ee8cc6f18699bac9c309f9328a6d8",
                     "yt-dlp-2026.08.19-macos-arm64.zip", "yt-dlp_macos", "yt-dlp_macos", true);
             js = new Asset("https://github.com/denoland/deno/releases/download/v2.9.6/deno-aarch64-apple-darwin.zip",
                     "213a2f304f04d3c9cb5220669afad138f60a5aab1fe80962abdeb8f35807a472",
                     "deno-2.9.6-macos-arm64.zip", "deno", "deno", false);
+        } else if ((os.startsWith("mac") || os.startsWith("darwin"))
+                && (arch.equals("amd64") || arch.equals("x86_64"))) {
+            // yt-dlp_macos is a universal (x86_64+arm64) binary, so Intel Macs reuse it.
+            platform = "macos-x86_64";
+            downloader = new Asset("https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp_macos.zip",
+                    "07e54b0865303c864006925913bce2604f8ee8cc6f18699bac9c309f9328a6d8",
+                    "yt-dlp-2026.08.19-macos-x86_64.zip", "yt-dlp_macos", "yt-dlp_macos", true);
+            js = new Asset("https://github.com/denoland/deno/releases/download/v2.9.6/deno-x86_64-apple-darwin.zip",
+                    "7d4524b82bcc557fe020a1a5b56956ed42b992ae5b28026e8ad5d17329533f5f",
+                    "deno-2.9.6-macos-x86_64.zip", "deno", "deno", false);
         } else {
             throw new IOException("YouTube acquisition is unavailable on this OS/CPU");
         }
-        String platform = os.startsWith("windows") ? "windows-x86_64" : "macos-aarch64";
         Path bin = root.resolve("runtime").resolve(platform).resolve("yt-dlp-2026.08.19-deno-2.9.6");
         Files.createDirectories(bin);
         Path yt = installZipAsset(downloader, bin, current, deadline);

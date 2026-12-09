@@ -86,6 +86,18 @@ public final class ManagedNativeRuntime {
             return new Platform("macosx-arm64", "macosx", "arm64",
                     "bae41342be096b898e71060ccba2010af5ee8f5dc722d573c12efef791bf1d10",
                     "ae071440706f62d20825f177308e996ae7aeffea49c0eb3e88cfeea2fe302928");
+        if (os.contains("mac") && (arch.equals("amd64") || arch.equals("x86_64")))
+            return new Platform("macosx-x86_64", "macosx", "x86_64",
+                    "6e0c21b779bb55bf2c5b8810ac71610bc6dd6ef394c3541a80f02c26e61cc4c8",
+                    "041a60a8893364cce5ce02cfba7129b9dfb02948bf1377b89e62b17fd2f0a2a4");
+        if (os.contains("linux") && (arch.equals("amd64") || arch.equals("x86_64")))
+            return new Platform("linux-x86_64", "linux", "x86_64",
+                    "69a5079b881336676115d1250cdc239e89652d6c58a6bd35e84cb880e735cbbf",
+                    "c0c12bc792a02034176122d822237cce8f36d55d1c6a402533464caa4180fcb2");
+        if (os.contains("linux") && (arch.equals("aarch64") || arch.equals("arm64")))
+            return new Platform("linux-arm64", "linux", "arm64",
+                    "bc661c7b685c8af5ccb66773f6063172352ac088c301ee6126d7165604d79c88",
+                    "d885f5259492dd0f974abc0a9d595fc5310b95d6fee98daa4bdb34c0af50c10e");
         throw new UnsupportedOperationException("managed JavaCV native runtime is unavailable for " + os + "/" + arch);
     }
 
@@ -112,8 +124,9 @@ public final class ManagedNativeRuntime {
         // The published macOS arm64 classifier currently contains an x86_64 libatomic. FFmpeg's
         // arm64 dylibs do not link it; reject old caches that extracted this mismatched optional preload.
         if (pMacArm64() && expected.containsKey("libatomic.1.dylib")) return false;
-        String suffix = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? ".dll" : ".dylib";
-        String prefix = suffix.equals(".dylib") ? "lib" : "";
+        String osName = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String suffix = osName.contains("win") ? ".dll" : osName.contains("linux") ? ".so" : ".dylib";
+        String prefix = osName.contains("win") ? "" : "lib";
         return expected.containsKey(prefix + "jnijavacpp" + suffix)
                 && expected.containsKey(prefix + "jniavcodec" + suffix);
     }
@@ -217,7 +230,8 @@ public final class ManagedNativeRuntime {
     }
 
     private static boolean isNative(String name) {
-        return name.endsWith(".dll") || name.endsWith(".dylib") || name.endsWith(".so");
+        // Linux core libraries carry the version after the suffix (libavutil.so.59, libdrm.so.2).
+        return name.endsWith(".dll") || name.endsWith(".dylib") || name.matches(".*\\.so(\\.[0-9]+)*");
     }
     private static void loadFfmpegWithAddonPaths(String nativePath, long deadline,
             java.util.function.BooleanSupplier stillCurrent) throws IOException {
@@ -239,7 +253,7 @@ public final class ManagedNativeRuntime {
                 List<NativeLibrary> libraries = nativeLibraries(platform());
                 for (NativeLibrary library : libraries) {
                     String existing = loaded.get(library.key());
-                    if (existing != null && !samePath(existing, directory.resolve(library.file())))
+                    if (!library.optional() && existing != null && !samePath(existing, directory.resolve(library.file())))
                         throw new IOException("JavaCPP already loaded " + library.key() + " from another path");
                 }
                 for (NativeLibrary library : libraries) {
@@ -257,10 +271,16 @@ public final class ManagedNativeRuntime {
                         case "avdevice" -> avdevice;
                         default -> throw new IllegalStateException("unknown FFmpeg native owner " + library.owner());
                     };
-                    Path file = directory.resolve(library.file()).toRealPath();
-                    String result = Loader.loadLibrary(owner, new java.net.URL[]{file.toUri().toURL()}, library.key());
-                    if (result == null || !samePath(result, file))
-                        throw new IOException("JavaCPP did not register managed native " + library.key());
+                    try {
+                        Path file = directory.resolve(library.file()).toRealPath();
+                        String result = Loader.loadLibrary(owner, new java.net.URL[]{file.toUri().toURL()}, library.key());
+                        if (result == null || !samePath(result, file))
+                            throw new IOException("JavaCPP did not register managed native " + library.key());
+                    } catch (IOException | LinkageError failure) {
+                        // Optional bundled preloads (Raspberry Pi libraries on linux-arm64) mirror
+                        // JavaCPP's non-fatal preset preloads; core libraries stay mandatory.
+                        if (!library.optional()) throw failure;
+                    }
                     loaded = Loader.getLoadedLibraries();
                 }
             }
@@ -272,23 +292,43 @@ public final class ManagedNativeRuntime {
             throw new IOException("unable to load the addon-owned JavaCV/FFmpeg libraries", failure);
         }
     }
-    private record NativeLibrary(String owner, String file, String key) {}
+    private record NativeLibrary(String owner, String file, String key, boolean optional) {}
     private static List<NativeLibrary> nativeLibraries(Platform p) {
         boolean windows = p.os().equals("windows");
+        boolean linux = p.os().equals("linux");
         String prefix = windows ? "" : "lib", suffix = windows ? ".dll" : ".dylib";
+        // Linux keeps the soname version after .so (libavutil.so.59); the JavaCPP preset
+        // link keys stay avutil@.59-style on every non-Windows platform.
         String[] ffmpeg = windows
                 ? new String[]{"avutil-59", "swresample-5", "avcodec-61", "avformat-61", "swscale-8", "avfilter-10", "avdevice-61"}
+                : linux
+                ? new String[]{"avutil.so.59", "swresample.so.5", "avcodec.so.61", "avformat.so.61", "swscale.so.8", "avfilter.so.10", "avdevice.so.61"}
                 : new String[]{"avutil.59", "swresample.5", "avcodec.61", "avformat.61", "swscale.8", "avfilter.10", "avdevice.61"};
         String[] owners = {"avutil", "swresample", "avcodec", "avformat", "swscale", "avfilter", "avdevice"};
         List<NativeLibrary> result = new ArrayList<>();
-        result.add(new NativeLibrary("javacpp", prefix + "jnijavacpp" + suffix, "jnijavacpp"));
+        result.add(new NativeLibrary("javacpp", prefix + "jnijavacpp" + (linux ? ".so" : suffix), "jnijavacpp", false));
+        // Bundled preloads from the FFmpeg presets, loaded before the libraries that need them:
+        // libdrm.so.2 is a DT_NEEDED of libavutil on linux-x86_64, libasound.so.2 of libavdevice
+        // on linux-arm64, and @rpath/libatomic.1.dylib of the macosx-x86_64 core libraries.
+        if (linux && p.arch().equals("x86_64"))
+            result.add(new NativeLibrary("avutil", "libdrm.so.2", "drm@.2", false));
+        if (linux && p.arch().equals("arm64")) {
+            result.add(new NativeLibrary("avdevice", "libasound.so.2", "asound@.2", false));
+            result.add(new NativeLibrary("avdevice", "libvcos.so", "vcos", true));
+            result.add(new NativeLibrary("avdevice", "libvchiq_arm.so", "vchiq_arm", true));
+            result.add(new NativeLibrary("avdevice", "libbcm_host.so", "bcm_host", true));
+        }
+        if (p.os().equals("macosx") && p.arch().equals("x86_64"))
+            result.add(new NativeLibrary("avutil", "libatomic.1.dylib", "atomic@.1", false));
         for (int i = 0; i < ffmpeg.length; i++) {
             String base = ffmpeg[i];
-            String key = windows ? base : base.replaceFirst("\\.[0-9]+$", "@." + base.substring(base.lastIndexOf('.') + 1));
-            result.add(new NativeLibrary(owners[i], prefix + base + suffix, key));
+            String key = windows ? base
+                    : linux ? base.substring(0, base.indexOf(".so")) + "@." + base.substring(base.lastIndexOf('.') + 1)
+                    : base.replaceFirst("\\.[0-9]+$", "@." + base.substring(base.lastIndexOf('.') + 1));
+            result.add(new NativeLibrary(owners[i], linux ? prefix + base : prefix + base + suffix, key, false));
         }
         for (String owner : owners)
-            result.add(new NativeLibrary(owner, prefix + "jni" + owner + suffix, "jni" + owner));
+            result.add(new NativeLibrary(owner, prefix + "jni" + owner + (linux ? ".so" : suffix), "jni" + owner, false));
         return result;
     }
     private static boolean samePath(String loaded, Path expected) {
