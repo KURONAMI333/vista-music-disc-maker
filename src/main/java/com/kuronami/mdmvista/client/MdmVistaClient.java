@@ -19,6 +19,7 @@ public final class MdmVistaClient {
             ClientFeedSessions.setFeedRemovalHandler(MdmVistaFeedVideoSource.INSTANCE::release);
             Path cache = FMLPaths.GAMEDIR.get().resolve("mdm-vista").resolve("muxed-cache");
             Files.createDirectories(cache);
+            cache = cache.toRealPath();
             providerRegistration = PlaybackSessionRegistry.register(
                     new MuxedFilePlaybackProvider(cache, new ManagedMuxedFileIndex(cache)));
             LOGGER.log(System.Logger.Level.INFO, "MDM × Vista managed YouTube provider enabled at {0}", cache);

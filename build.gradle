@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.kuronami.mdmvista'
-version = '0.1.1+1.21.1'
+version = '0.1.2+1.21.1'
 
 base {
     archivesName = 'mdm-vista-neoforge-1.21.1'
@@ -25,12 +25,14 @@ neoForge {
 }
 
 dependencies {
-    // Local jars: Music Disc Maker 3.1.2, Vista 6.0.3, Moonlight 3.7.2 (see README for download sources).
+    // Local jars: Music Disc Maker 3.1.2, Vista 6.1.0, Moonlight 3.7.2 (see README for download sources).
     compileOnly files(
         'libs/music_disc_maker-3.1.2+neoforge-1.21.1.jar',
-        'libs/vista-1.21.1-6.0.3-neoforge.jar',
+        'libs/vista-1.21.1-6.1.0-neoforge.jar',
         'libs/moonlight-1.21.1-3.7.2-neoforge.jar'
     )
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Package Java APIs only. Platform binaries are checksum-installed on demand into the game directory.
     jarJar(implementation('org.bytedeco:javacv:1.5.11') { transitive = false }) {
         version { strictly '[1.5.11,1.5.12)'; prefer '1.5.11' }
@@ -149,4 +151,8 @@ tasks.named('jarJar') {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
