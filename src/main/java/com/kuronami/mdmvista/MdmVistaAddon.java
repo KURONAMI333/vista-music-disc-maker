@@ -20,6 +20,8 @@ public final class MdmVistaAddon {
         modBus.addListener(this::registerPayloads);
         modBus.addListener(this::clientSetup);
         com.kuronami.mdmvista.network.MdmVistaServerSync.register();
+        if (FMLEnvironment.dist == Dist.CLIENT)
+            com.kuronami.mdmvista.client.MdmVistaClient.registerConfigScreen(container);
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
@@ -40,7 +42,11 @@ public final class MdmVistaAddon {
             event.enqueueWork(com.kuronami.mdmvista.client.MdmVistaClient::register);
     }
 
-    public static void clearClientState() { ClientPayloadHandler.clear(); }
+    public static void clearClientState() {
+        ClientPayloadHandler.clear();
+        if (FMLEnvironment.dist == Dist.CLIENT)
+            com.kuronami.mdmvista.client.MdmVistaClient.resetPromptState();
+    }
 
     /** Snapshot handling stores source/video metadata only; MDM owns every playback command. */
     private static final class ClientPayloadHandler {

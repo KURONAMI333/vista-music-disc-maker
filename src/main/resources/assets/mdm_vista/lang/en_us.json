@@ -1,0 +1,14 @@
+{
+  "mdm_vista.consent.title": "External Downloads",
+  "mdm_vista.consent.section.purpose": "Why",
+  "mdm_vista.consent.purpose": "Fetches and decodes YouTube video for Vista TV. Declining still keeps audio playback working.",
+  "mdm_vista.consent.section.tools": "Tools and URLs",
+  "mdm_vista.consent.sha256": "All downloads are verified by fixed SHA-256.",
+  "mdm_vista.consent.section.save": "Save location",
+  "mdm_vista.consent.section.status": "Status",
+  "mdm_vista.consent.status.undecided": "Not chosen",
+  "mdm_vista.consent.status.approved": "Approved",
+  "mdm_vista.consent.status.declined": "Declined",
+  "mdm_vista.consent.approve": "Allow Downloads",
+  "mdm_vista.consent.decline": "Decline (Audio Only)"
+}

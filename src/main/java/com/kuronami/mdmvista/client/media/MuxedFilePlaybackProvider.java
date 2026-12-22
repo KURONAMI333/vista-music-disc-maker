@@ -18,12 +18,26 @@ public final class MuxedFilePlaybackProvider implements PlaybackSessionProvider 
     private final Path cacheRoot;
     private final MuxedFileIndex index;
     private final ManagedYoutubeAcquirer acquirer;
+    private final DownloadConsentStore consentStore;
+    private final Runnable consentPrompter;
 
     public MuxedFilePlaybackProvider(Path managedCacheRoot, MuxedFileIndex index) throws Exception {
+        this(managedCacheRoot, index,
+                new DownloadConsentStore(canonicalParent(managedCacheRoot)), () -> {});
+    }
+
+    public MuxedFilePlaybackProvider(Path managedCacheRoot, MuxedFileIndex index,
+            DownloadConsentStore consentStore, Runnable consentPrompter) throws Exception {
         this.cacheRoot = managedCacheRoot.toRealPath();
         this.index = java.util.Objects.requireNonNull(index, "index");
+        this.consentStore = java.util.Objects.requireNonNull(consentStore, "consentStore");
+        this.consentPrompter = java.util.Objects.requireNonNull(consentPrompter, "consentPrompter");
         this.acquirer = index instanceof ManagedMuxedFileIndex managedIndex
                 ? new ManagedYoutubeAcquirer(cacheRoot, managedIndex) : null;
+    }
+
+    private static Path canonicalParent(Path managedCacheRoot) throws Exception {
+        return managedCacheRoot.toRealPath().getParent();
     }
 
     @Override public boolean selects(PlaybackSourceContext source, CustomTrackData track) {
@@ -44,6 +58,12 @@ public final class MuxedFilePlaybackProvider implements PlaybackSessionProvider 
         java.util.function.BooleanSupplier current = () -> videoUrl.equals(ClientFeedSessions.videoUrlForSource(
                 sourceId, request.id().generation(), request.track().sourceKey()));
         if (!current.getAsBoolean()) return null;
+        DownloadConsentStore.Decision consent = consentStore.current();
+        if (consent == DownloadConsentStore.Decision.DECLINED) return null;
+        if (consent == DownloadConsentStore.Decision.UNDECIDED) {
+            consentPrompter.run();
+            return null;
+        }
         ManagedNativeRuntime.ensure(cacheRoot.resolveSibling("native-cache"), current);
         if (!current.getAsBoolean()) return null;
         JavaCvMuxedSession opened = null;

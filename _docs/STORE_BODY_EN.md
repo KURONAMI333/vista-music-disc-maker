@@ -17,7 +17,7 @@ Several televisions can show the same jukebox. Install the addon on the server a
 
 ## Downloads and limits
 
-Each player's game fetches the video from YouTube itself; the server only tells clients what is playing. On first use the addon downloads yt-dlp and Deno from their official GitHub releases and the FFmpeg libraries from Maven Central, checks each file against a fixed checksum, and keeps them in the `mdm-vista` folder of the game directory.
+Each player's game fetches the video from YouTube itself; the server only tells clients what is playing. Before downloading anything, the addon shows an in-game consent prompt listing the tools (yt-dlp, Deno, and FFmpeg/JavaCPP), their exact download URLs, why they are needed, and the `mdm-vista` storage folder inside the game directory. Nothing is downloaded until you approve, declining keeps music playback working without video, and you can change your choice at any time from the mod's Config screen. Every downloaded file is verified against a fixed SHA-256 checksum.
 
 Video works on Windows (x64), Linux (x64 and ARM64) and macOS (Apple Silicon and Intel). On other systems the music still plays but the televisions show no video. Video is played at 480p when the video offers it. Only discs made from YouTube links have a picture.
 

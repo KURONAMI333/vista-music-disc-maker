@@ -30,6 +30,7 @@ public final class ManagedNativeRuntime {
     private static final long MAX_INSTALL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(180);
     private static final java.util.concurrent.locks.ReentrantLock LOCK = new java.util.concurrent.locks.ReentrantLock();
     private static volatile Path loadedPath;
+    static final String MAVEN_BASE = "https://repo.maven.apache.org/maven2/org/bytedeco/";
 
     record Platform(String classifier, String os, String arch, String ffmpegSha, String javacppSha) {}
     record Artifact(String name, String sha256, String prefix) {}
@@ -45,8 +46,9 @@ public final class ManagedNativeRuntime {
 
     static Path ensure(Path cacheRoot, java.util.function.BooleanSupplier stillCurrent,
             long callerDeadlineNanos) throws IOException {
-        Platform platform = platform();
         Path root = cacheRoot.toAbsolutePath().normalize();
+        DownloadConsentStore.requireApproved(root.getParent());
+        Platform platform = platform();
         Files.createDirectories(root);
         root = root.toRealPath();
         long deadline = Math.min(System.nanoTime() + MAX_INSTALL_NANOS, callerDeadlineNanos);
@@ -114,6 +116,19 @@ public final class ManagedNativeRuntime {
                 new Artifact("ffmpeg-7.1-1.5.11-" + p.classifier() + ".jar", p.ffmpegSha(), "org/bytedeco/ffmpeg/" + p.classifier() + "/"));
     }
 
+    static List<String> downloadUrls(String osName, String osArch) {
+        Platform platform = platform(osName, osArch);
+        List<String> urls = new ArrayList<>();
+        for (Artifact artifact : artifacts(platform)) urls.add(downloadUrl(artifact));
+        return List.copyOf(urls);
+    }
+
+    private static String downloadUrl(Artifact artifact) {
+        String relative = artifact.name().startsWith("ffmpeg-")
+                ? "ffmpeg/7.1-1.5.11/" : "javacpp/1.5.11/";
+        return MAVEN_BASE + relative + artifact.name();
+    }
+
     private static boolean verifyInstalled(Path target, Platform platform, List<Artifact> artifacts, long deadline,
             java.util.function.BooleanSupplier stillCurrent) throws IOException {
         Path index = target.resolve("native-files.sha256");
@@ -144,6 +159,7 @@ public final class ManagedNativeRuntime {
 
     private static void install(Path root, Path target, List<Artifact> artifacts, long deadline,
             java.util.function.BooleanSupplier stillCurrent) throws IOException {
+        DownloadConsentStore.requireApproved(root.getParent());
         Platform platform = platform();
         Path archiveDir = root.resolve("archives");
         Files.createDirectories(archiveDir);
@@ -158,7 +174,7 @@ public final class ManagedNativeRuntime {
                 Path archive = archiveDir.resolve(artifact.name());
                 if (!Files.isRegularFile(archive) || Files.size(archive) > MAX_ARCHIVE_BYTES
                         || !sha256(archive, deadline, stillCurrent).equals(artifact.sha256()))
-                    download(archive, artifact, deadline, stillCurrent);
+                    download(root, archive, artifact, deadline, stillCurrent);
                 try (InputStream raw = Files.newInputStream(archive);
                      ZipInputStream zip = new ZipInputStream(new BufferedInputStream(raw))) {
                     for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
@@ -204,11 +220,10 @@ public final class ManagedNativeRuntime {
         }
     }
 
-    private static void download(Path destination, Artifact artifact, long deadline,
+    private static void download(Path root, Path destination, Artifact artifact, long deadline,
             java.util.function.BooleanSupplier stillCurrent) throws IOException {
-        String relative = artifact.name().startsWith("ffmpeg-")
-                ? "ffmpeg/7.1-1.5.11/" : "javacpp/1.5.11/";
-        URI uri = URI.create("https://repo.maven.apache.org/maven2/org/bytedeco/" + relative + artifact.name());
+        DownloadConsentStore.requireApproved(root.getParent());
+        URI uri = URI.create(downloadUrl(artifact));
         Path part = destination.resolveSibling(destination.getFileName() + ".part");
         HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
         int remainingMillis = remainingMillis(deadline);

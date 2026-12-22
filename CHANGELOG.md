@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+Added an in-game consent prompt before downloading external video tools (FFmpeg, yt-dlp, Deno), showing the download URLs, purpose, and save location, with a Mod Config option to change your choice later.
+
 ## 0.1.2
 
 Supports Vista 6.0.5 and 6.1.0+ while keeping compatibility with 5.5.7 through 6.0.4.

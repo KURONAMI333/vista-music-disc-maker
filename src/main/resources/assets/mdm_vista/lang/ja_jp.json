@@ -1,0 +1,14 @@
+{
+  "mdm_vista.consent.title": "外部ダウンロード",
+  "mdm_vista.consent.section.purpose": "用途",
+  "mdm_vista.consent.purpose": "Vista TV で YouTube 動画を表示するためのツールです。拒否しても音声は再生されます。",
+  "mdm_vista.consent.section.tools": "対象と取得元 URL",
+  "mdm_vista.consent.sha256": "すべて固定の SHA-256 で検証されます。",
+  "mdm_vista.consent.section.save": "保存先",
+  "mdm_vista.consent.section.status": "状態",
+  "mdm_vista.consent.status.undecided": "未選択",
+  "mdm_vista.consent.status.approved": "許可済み",
+  "mdm_vista.consent.status.declined": "拒否済み",
+  "mdm_vista.consent.approve": "ダウンロードを許可",
+  "mdm_vista.consent.decline": "拒否（音声のみ）"
+}
